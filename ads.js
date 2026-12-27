@@ -3,7 +3,7 @@
    (Google's policy), at most one every third round and every 3 minutes, and not at all in the first 10 levels' worth of play. */
 (function () {
   const A = window.capacitorStripe && window.capacitorStripe.AdMob, U = window.AD_UNITS;
-  if (!A || !U) return;
+  if (!A || !U || window.Native && Native.plusOwned && Native.plusOwned()) return; // Landslide Plus: no ads, not even loaded
   const have = { full: false, reward: false }, GAP = 180000; let ready = false, last = Date.now(), rounds = 0, prize = false, end = null;
   const load = k => { if (!ready || have[k]) return; const o = { adId: U[k] }; (k === 'full' ? A.prepareInterstitial(o) : A.prepareRewardVideoAd(o)).then(() => { have[k] = true; }, () => setTimeout(() => load(k), 60000)); };
   const closed = () => { if (end) { const f = end; end = null; f(prize); } };

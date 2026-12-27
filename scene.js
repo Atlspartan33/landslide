@@ -1,10 +1,10 @@
 /* Chip's creek: the strip under the letters, and the round's progress bar. The dam is what you have built, the lantern on the far bank is where it has to reach,
-   and evening comes as it grows. Six places, each painted by day and in the evening. */
+   and evening comes as it grows. Ten places, each painted by day and in the evening. */
 window.Scene = function () {
   'use strict';
   let held = false; const calm = () => held || Paint.calm(); // held: Moving letters is off
   const P = Paint, { TAU, clamp, ease, pics, has } = P, one = (k, a, b) => k === 1 ? a : b, NAMES = PLACES.map(p => p.id);
-  const TOPS = { summer: ['D8E9E9', 'CDC5D6'], autumn: ['E7E4E6', '8793CB'], winter: ['D5E8EF', '456CA2'], spring: ['D7E5E5', 'CEC9D9'], pond: ['D6E5E4', '7D999C'], peaks: ['C9DEEA', '6678A3'] };
+  const TOPS = { summer: ['D8E9E9', 'CDC5D6'], autumn: ['E7E4E6', '8793CB'], winter: ['D5E8EF', '456CA2'], spring: ['D7E5E5', 'CEC9D9'], pond: ['D6E5E4', '7D999C'], peaks: ['C9DEEA', '6678A3'], canyon: ['DAE8ED', '818EB2'], shore: ['D6E1E3', '8C9ABE'], cave: ['CBC5DA', '7479A0'], jungle: ['E3EBE4', '819EA4'] };
   const LAMP = [.177, .415], FOOT = .68; // where the lantern hangs, and where the post stands, in marker.webp
   let glad = 0, ended = null, said = null, quiet = 0, near = false, back = null, backKey = '', drifts = [], swims = [], beamed = 0, sky = '#D8E9E9';
   const speak = (t, ms = 1500) => { said = { t, till: performance.now() + ms }; quiet = performance.now() + 7000; };
@@ -17,11 +17,13 @@ window.Scene = function () {
     if (key !== backKey) { back = back || document.createElement('canvas'); back.width = Math.ceil(W * d); back.height = Math.ceil(ih * d); const z = back.getContext('2d'); if (dw) z.drawImage(day, 0, 0, back.width, back.height); if (ew && (step || !dw)) { z.globalAlpha = dw ? step : 1; z.drawImage(eve, 0, 0, back.width, back.height); } backKey = key; }
     x.save(); x.beginPath(); x.rect(0, 0, W, b); x.clip(); x.drawImage(back, 0, top, W, ih); x.restore(); return top + ih * .53;
   }
-  const AIR = { summer: 'fly', pond: 'fly', peaks: 'fly', autumn: 'leaf', winter: 'snow', spring: 'petal' };
+  const AIR = { summer: 'fly', pond: 'fly', peaks: 'fly', autumn: 'leaf', winter: 'snow', spring: 'petal', canyon: 'fly', shore: 'gull', cave: 'mote', jungle: 'fly' };
   function life(x, W, k, now, y, b, h, water, f, S) {
     const t = calm() ? 0 : now / 1000, fr = v => v - Math.floor(v), air = AIR[NAMES[k]]; x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 1.6;
     for (let i = 0; i < 9; i++) { const u = fr(i * .381 + t * .012), v = fr(i * .617), py = water + (b - water) * (.1 + v * .85), len = S * (.12 + v * .3); x.globalAlpha = .38 * Math.sin(fr(t * .16 + i * .29) * Math.PI); x.beginPath(); x.moveTo(u * W, py); x.lineTo(u * W + len, py); x.stroke(); } x.globalAlpha = 1; if (calm()) return;
     for (let i = 0; i < 9; i++) {
+      if (air === 'gull') { if (i > 2) break; const u = fr(i * .37 + t * .009 * (1 + i * .3)), gx = W * (u * 1.2 - .1), gy = y + h * (.1 + i * .07) + Math.sin(t * .6 + i * 2) * 4, z = S * .1 + 2, w = Math.sin(t * 2.4 + i) * z * .35; x.globalAlpha = .75; x.strokeStyle = '#4E5F78'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(gx - z, gy - z * .35 - w); x.quadraticCurveTo(gx - z * .4, gy - z * .4, gx, gy); x.quadraticCurveTo(gx + z * .4, gy - z * .4, gx + z, gy - z * .35 - w); x.stroke(); continue; }
+      if (air === 'mote') { x.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * .7 + i * 1.9)); x.fillStyle = ['#D9C2FF', '#B8F0EE', '#FFD0E8'][i % 3]; x.beginPath(); x.arc(W * fr(i * .37 + Math.sin(t * .09 + i) * .03), y + h * (.12 + .55 * fr(i * .53 - t * .008)), 1.5 + S * .009, 0, TAU); x.fill(); continue; }
       if (air === 'fly') { if (f < .4) break; x.globalAlpha = clamp((f - .4) * 3) * (.25 + .75 * Math.abs(Math.sin(t * .9 + i * 2.1))) * .9; x.fillStyle = '#FFF0A8'; x.beginPath(); x.arc(W * fr(i * .37 + Math.sin(t * .11 + i) * .03), y + h * (.14 + .5 * fr(i * .53)) + Math.sin(t * .7 + i) * 5, 1.7 + S * .008, 0, TAU); x.fill(); continue; }
       const fall = fr(i * .271 + t * (air === 'snow' ? .04 : .055)), px = W * fr(i * .39 + Math.sin(t * .4 + i) * .02 + fall * .1), py = y + h * fall * .95; x.globalAlpha = .85 * Math.min(1, (1 - fall) * 5, fall * 6);
       if (air === 'snow') { x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, 1.3 + (i % 3) * .6, 0, TAU); x.fill(); } else { x.save(); x.translate(px, py); x.rotate(t * .8 + i); x.fillStyle = (air === 'leaf' ? ['#F2A65A', '#E9826B', '#F3C969'] : ['#F7B9C6', '#FBD9DF', '#F29DB2'])[i % 3]; x.beginPath(); x.ellipse(0, 0, S * .055 + 1, S * .028 + 1, 0, 0, TAU); x.fill(); x.restore(); }
@@ -32,7 +34,7 @@ window.Scene = function () {
   const TALL = { gnaw: .93, slap: 1.02, nap: .87, think: 1.01, duck: 1.07 }, SIDE = { go: 1, gnaw: 1, slap: 1, haul: 1, nap: 1 };
   let act = null, clap = 0, pose = 'go', posed = 0, tight = 0, chips = 0;
   const doing = (name, ms) => { act = { name, from: performance.now(), till: performance.now() + ms }; };
-  function stand(x, name, px, gy, h, { hop = 0, now = 0, lean = 0, flip = false, sx = 1, sy = 1 } = {}) { if (!has(name)) return; const im = pics[name], w = h * im.naturalWidth / im.naturalHeight, up = calm() ? 0 : Math.abs(Math.sin(now / 95)) * hop; x.save(); x.translate(px, gy - up); if (flip) x.scale(-1, 1); if (lean && !calm()) x.rotate(lean); if (!calm()) x.scale(sx, sy); x.drawImage(im, -w / 2, -h, w, h); x.restore(); }
+  function stand(x, name, px, gy, h, { hop = 0, now = 0, lean = 0, flip = false, sx = 1, sy = 1 } = {}) { if (!has(name)) return; const im = P.dress(name), w = h * im.naturalWidth / im.naturalHeight, up = calm() ? 0 : Math.abs(Math.sin(now / 95)) * hop; x.save(); x.translate(px, gy - up); if (flip) x.scale(-1, 1); if (lean && !calm()) x.rotate(lean); if (!calm()) x.scale(sx, sy); x.drawImage(im, -w / 2, -h, w, h); x.restore(); }
 
   function lantern(x, fx, gy, h, late, won, k, now) {
     if (!has('marker')) return; const im = pics.marker, w = h * im.naturalWidth / im.naturalHeight, l = fx - w * FOOT, t = gy - h, lx = l + w * LAMP[0], ly = t + h * LAMP[1], flick = calm() ? 1 : .94 + .06 * Math.sin(now / 170) * Math.sin(now / 71), glow = (.3 + .45 * late + won * .6) * flick, r = h * (.3 + .16 * late + won * .55);
@@ -57,7 +59,7 @@ window.Scene = function () {
     draw(x, s, now) { held = !!s.held;
       const { W, y, b, S, f } = s, h = b - y, gy = y + h * .86, a = W * .045, w = W * .915, dh = h * .66, edge = a + w * f, still = calm(), t0 = ended ? now - ended.at : 0, lost = ended && !ended.win ? clamp((t0 - 650) / 1200) : 0, late = ease(clamp((Math.max(f, s.dusk || 0) - .12) / .8)) * (s.dim || 1), won = ended && ended.win && ended.dam ? ease(clamp(t0 / 500)) : 0;
       const water = paintCreek(x, W, y, b, h, s.place, late); life(x, W, s.place, now, y, b, h, water, f, S);
-      const fx = W * .965, mh = h * .84; lantern(x, fx, gy + h * .02, mh, late, won, s.place, now); const im = pics.dam;
+      if (s.shore) s.shore(x, W, water, h, now); const fx = W * .965, mh = h * .84; lantern(x, fx, gy + h * .02, mh, late, won, s.place, now); const im = pics.dam;
       if (f > 0 && has('dam')) {
         const pile = low => { x.beginPath(); x.moveTo(0, gy - dh * 1.05); if (f < 1) { x.lineTo(edge - dh * .3, gy - dh * 1.05); x.lineTo(edge + dh * .16, low); } else { x.lineTo(W, gy - dh * 1.05); x.lineTo(W, low); } x.lineTo(0, low); x.closePath(); }, fall = clamp(lost * 3);
         if (fall < 1) {
@@ -83,8 +85,10 @@ window.Scene = function () {
       if (s.moving && Math.random() < .35) s.bits.push({ x: edge, y: gy - dh * Math.random(), vx: 40 - Math.random() * 80, vy: -70 * Math.random(), r: 2.4, t: .2 });
       if (m === 'sad' && !ended && now > quiet && !s.frozen) speak('Hurry!');
       const t = ended ? '' : s.hello || (said && now < said.till ? said.t : ''), left = f < .55;
-      if (s.count && !ended && !(t && (h < 84 || swims.length))) { const fs = Math.max(14, S * .2); P.label(x, s.count, W * (px + bh * .5 < W * .46 ? .66 : .24), swims.length ? y + fs * .95 : gy - fs * .75, W, P.NAVY, '#F6FAFC', fs); } // on a short phone the count waits until he stops talking
-      if (t) P.bubble(x, t, left ? px + bh * (side ? .62 : .44) : px - bh * .6, y + h * .36, W, S, left ? -1 : 1);
+      this.tally = () => { // drawn after the leaks and loose logs, so nothing covers it
+        if (s.count && !ended && !(t && (h < 84 || swims.length))) { const fs = Math.max(14, S * .2); P.label(x, s.count, W * (px + bh * .5 < W * .46 ? .66 : .24), swims.length ? y + fs * .95 : gy - fs * .75, W, P.NAVY, '#F6FAFC', fs); } // on a short phone the count waits until he stops talking
+        if (t) P.bubble(x, t, left ? px + bh * (side ? .62 : .44) : px - bh * .6, y + h * .36, W, S, left ? -1 : 1);
+      };
     },
     front() { if (ended && this.chip) this.chip.hero(); },
     struck(now) { if (ended && !ended.hit && (!ended.win || ended.dam) && now - ended.at > (ended.win ? 1200 : 800)) { ended.hit = true; return true; } return false; }
