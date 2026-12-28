@@ -2,7 +2,7 @@
    rules.js decides when they happen; board.js calls this. v is the board's own view of things: { g, S, ox, oy, W, H, X, Y, calm, chip, sfx, burst, speak, jolt, top, y } */
 window.Wild = function () {
   'use strict';
-  const P = Paint, { TAU, clamp, ease, NAVY } = P, NEXT = [2, 3, 2, 1]; let sea = 0, beam = 2, bolts = [], flash = 0, sweep = null, haul = null, hole = 0, seen = 0;
+  const P = Paint, { TAU, clamp, ease, NAVY } = P, NEXT = [2, 3, 2, 1]; let sea = 0, beam = 2, bolts = [], flash = 0, sweep = null, haul = null, hole = 0, seen = 0, hits = [];
   const soon = (g, s) => { const n = Math.max(1, Math.ceil(s / (g.L.turn ? 5 : 1))); return g.L.turn ? n + (n === 1 ? ' word' : ' words') : n + ' sec'; }, on = g => g.words.length > 0 && !g.over;
   const strike = (v, px, py) => { let a = clamp(px + (Math.random() - .5) * v.S * 2, 20, v.W - 20), pts = [[a, -10]]; for (let i = 1; i < 7; i++) pts.push([a + (px - a) * i / 7 + (Math.random() - .5) * v.S * .5, -10 + (py + 10) * i / 7]); pts.push([px, py]); bolts.push({ t: 0, pts }); flash = 1; };
   let puff = null; const cloud = () => {
@@ -12,8 +12,8 @@ window.Wild = function () {
   const line = (x, pts, c, w) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); for (const [a, b] of pts) x.lineTo(a, b); x.stroke(); };
 
   return {
-    reset(g) { sea = g.sea; beam = g.lamp; bolts = []; flash = 0; sweep = haul = null; hole = g.hole > 0 ? 1 : 0; seen = 0; },
-    get busy() { return bolts.length || flash > 0 || !!sweep || !!haul; },
+    reset(g) { sea = g.sea; beam = g.lamp; bolts = []; hits = []; flash = 0; sweep = haul = null; hole = g.hole > 0 ? 1 : 0; seen = 0; },
+    get busy() { return bolts.length || hits.length || flash > 0 || !!sweep || !!haul; },
     event(e, v) {
       const { g, S, X, Y, sfx, burst, speak, jolt, calm } = v, at = e.c === undefined ? null : [X(e.c), Y(e.c)];
       if (e.type === 'crumble') { sfx.crack(); burst(...at, '#C9743A', 14); } if (e.type === 'creep') { sfx.leaf(); burst(...at, '#6DB35A', 7); }
@@ -28,11 +28,11 @@ window.Wild = function () {
     },
     word(o, v) {
       const { g, S, sfx, burst, speak, chip, calm } = v, p = o.path;
-      if (o.zap) { sfx.thunder(1); v.jolt(.7); p.forEach(c => { if (o.old[c].charged) { if (!calm) strike(v, v.X(c), v.Y(c)); burst(v.X(c), v.Y(c), '#FFE95C', 18, 1.6); } }); speak('Zap!'); }
+      if (o.zap) { sfx.thunder(1); v.jolt(.7); p.forEach(c => { if (o.old[c].charged) { if (!calm) strike(v, v.X(c), v.Y(c)); hits.push({ t: 0, q: v.g.col(c) }); burst(v.X(c), v.Y(c), '#FFE95C', 18, 1.6); } }); speak('Zap!'); }
       if (o.caught) { sfx.gold(); if (chip && !calm) haul = { t: 0, x: this.at || v.W * .8 }; speak('Caught it! +6', 1700); } if (o.plug) { sfx.thud(); sfx.gold(); speak('Plugged!'); }
       if (o.hit) { sfx.crack(); v.jolt(.4); if (o.smash) { sfx.gold(); speak('Smashed it! +10', 2000); } else speak(o.hit === 1 ? 'Two more!' : 'One more!'); } if (o.cut.length) { sfx.leaf(); for (const c of o.cut) burst(v.X(c), v.Y(c), '#6DB35A', 9); }
     },
-    step(dt, g, calm) { const e = r => calm ? 1 : 1 - Math.exp(-dt * r); sea += (g.sea - sea) * e(3); beam += (g.lamp - beam) * e(3.2); hole += ((g.hole > 0 ? 1 : 0) - hole) * e(6); flash = Math.max(0, flash - dt * 3.4); bolts = bolts.filter(b => (b.t += dt * 2.6) < 1); if (sweep && (sweep.t += dt * 1.3) >= 1) sweep = null; if (haul && (haul.t += dt * 2) >= 1) haul = null; },
+    step(dt, g, calm) { const e = r => calm ? 1 : 1 - Math.exp(-dt * r); sea += (g.sea - sea) * e(3); beam += (g.lamp - beam) * e(3.2); hole += ((g.hole > 0 ? 1 : 0) - hole) * e(6); flash = Math.max(0, flash - dt * 3.4); bolts = bolts.filter(b => (b.t += dt * 2.6) < 1); hits = hits.filter(b => (b.t += dt * 1.5) < 1); if (sweep && (sweep.t += dt * 1.3) >= 1) sweep = null; if (haul && (haul.t += dt * 2) >= 1) haul = null; },
 
     creek(x, v, now) {
       const { g, S, W, chip, y, H, calm } = v; if (!chip) return; const h = H - y, t = calm ? 0 : now / 1000;
@@ -74,6 +74,7 @@ window.Wild = function () {
       }
       if (sweep) { const u = ease(sweep.t), y0 = oy + (sweep.r + .5) * S, head = -W * .3 + W * 1.7 * u; x.strokeStyle = '#fff'; for (let i = 0; i < 9; i++) { const py = y0 + (i - 4) * S * .12, len = S * (1 + (i * .7) % 1.3), px = head - (i * .53 % 1) * S * 1.6; x.globalAlpha = .75 * Math.sin(u * Math.PI); x.lineWidth = 2 + i % 3 * 1.6; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px - len * .5, py - S * .09, px - len, py + S * .03); x.stroke(); } x.globalAlpha = 1; }
       if (L.storm) { for (let i = 0; i < 4; i++) { const px = ((i * .29 + t * .006) % 1.2 - .1) * W, py = top + 8 + (i % 2) * 9, z = S * (.5 + (i % 3) * .1); const im = cloud(); x.globalAlpha = .96; x.drawImage(im, px - z * 1.9, py - z * 1.1, z * 3.8, z * 1.78); } x.globalAlpha = 1; }
+      for (const b of hits) { const l = Math.max(0, b.q - 1), r = Math.min(4, b.q + 1); const end = v.oy + v.S * (3 - b.t), gr = x.createLinearGradient(0, 0, 0, end); gr.addColorStop(0, 'rgba(255,233,92,.15)'); gr.addColorStop(.55, 'rgba(255,240,150,.62)'); gr.addColorStop(1, 'rgba(255,233,92,0)'); x.globalAlpha = 1 - b.t; x.fillStyle = gr; x.fillRect(v.ox + l * v.S, 0, (r - l + 1) * v.S, end); x.globalAlpha = 1; } // the columns it reached
       for (const b of bolts) { x.globalAlpha = 1 - b.t; line(x, b.pts, '#FFE95C', S * .16); line(x, b.pts, '#fff', S * .06); x.globalAlpha = 1; } if (flash > 0) { x.fillStyle = `rgba(255,252,230,${flash * .2})`; x.fillRect(-9, -9, W + 18, v.H + 18); }
     }
   };

@@ -9,7 +9,7 @@ window.Lodge = function (save, stars, life, more) { // more: whether the places 
     { id: 'garden', at: 25, name: 'a garden', k: -.56, v: .69, h: .135, pick: [{ id: 'flowers', name: 'Flowers', boost: '1 more hint in every level' }, { id: 'berries', name: 'Berries', boost: 'Every dam starts with 5 logs' }] },
     { id: 'porch', at: 38, name: 'a porch and a grass roof', say: 'A place to sit in the evening.', stage: 1 },
     { id: 'house', at: 52, name: 'a duck house', say: 'The ducklings you rescued move in.', k: .74, v: .6, h: .19 },
-    { id: 'light', at: 66, name: 'lights for the yard', k: .5, v: .69, h: .15, pick: [{ id: 'lanterns', name: 'Lanterns', boost: 'Freezes last 2 seconds longer' }, { id: 'jars', name: 'Firefly jars', boost: 'Blue letters come back 6 seconds sooner', h: .115 }] },
+    { id: 'light', at: 66, name: 'lights for the yard', k: .5, v: .69, h: .15, pick: [{ id: 'lanterns', name: 'Lanterns', boost: 'Freezes last 2 seconds longer' }, { id: 'jars', name: 'Firefly jars', boost: 'Blue letters come back 1 word sooner', h: .115 }] },
     { id: 'wheel', at: 82, name: 'a water wheel', boost: 'The mud is 5% slower', k: .82, v: .865, h: .21 },
     { id: 'fire', at: 100, name: 'a campfire', say: 'For cold nights and warm paws.', k: .2, v: .735, h: .11 },
     { id: 'rest', at: 120, name: 'somewhere to rest', k: -.74, v: .595, h: .27, pick: [{ id: 'swing', name: 'A tree swing', boost: 'Just for fun' }, { id: 'hammock', name: 'A hammock', boost: 'Just for fun', h: .16, v: .61, k: -.66 }] },

@@ -10,7 +10,7 @@ const LEVELS = [
   {name:"Down the middle",goal:75,pace:0.0194,fast:{2:0.0874},start:0.45,marks:[11,13]},
   {name:"Strong beams",goal:75,turn:0.4636,start:1,beams:3,long:4,marks:[11,13]},
   {name:"Both sides",goal:85,pace:0.0199,fast:{0:0.0696,4:0.0696},gold:1,start:0.45,marks:[11,13]},
-  {name:"The night storm",goal:110,pace:0.0785,storm:9,dusk:0.8,marks:[16,18]},
+  {name:"The night storm",goal:110,pace:0.0738,storm:9,dusk:0.8,marks:[16,18]},
   {name:"Rocky ground",goal:75,pace:0.0714,rocks:5,marks:[11,13]},
   {name:"Rocks and rivers",goal:80,pace:0.0246,fast:{1:0.0859,3:0.0859},rocks:4,start:0.45,marks:[12,14]},
   {name:"Uneven ground",goal:80,pace:0.061,deep:[6,5,4,5,6],marks:[12,14]},
@@ -100,7 +100,7 @@ const LEVELS = [
   {name:"Jungle ducklings",goal:95,pace:0.0569,ducks:6,vines:2,creep:9,marks:[15,17]},
   {name:"Long vines",goal:110,pace:0.0382,beams:5,vines:2,creep:9,marks:[19,31]},
   {name:"Everything grows",goal:125,pace:0.061,vines:2,creep:9,crystals:2,baked:2,marks:[13,15]},
-  {name:"The whole mountain",goal:210,pace:0.0499,late:1,acts:[{storm:9},{boulder:8,hits:2},{burst:14},{jam:14,gold:2}],marks:[28,30]}
+  {name:"The whole mountain",goal:210,pace:0.0469,late:1,acts:[{storm:9},{boulder:8,hits:2},{burst:14},{jam:14,gold:2}],marks:[28,30]}
 ];
 const RUNDAMS = [
   [{goal:60,pace:0.0867},{goal:60,pace:0.0888,gold:1}],
@@ -108,6 +108,6 @@ const RUNDAMS = [
   [{goal:80,pace:0.0445,surge:14,by:0.7},{goal:80,pace:0.0975,ice:4},{goal:80,pace:0.0719,beams:4,long:4}],
   [{goal:90,pace:0.0507,wander:11,rush:0.2283,start:0.45},{goal:90,pace:0.0888,deep:[6,5,4,5,6]}],
   [{goal:100,pace:0.1022,drop:9},{goal:95,pace:0.0984,leak:6}],
-  [{goal:130,pace:0.1475,storm:9,dusk:0.8},{goal:130,pace:0.1167,jam:15},{goal:125,pace:0.093,gust:13},{goal:130,pace:0.0998,burst:14},{goal:130,pace:0.0924,boulder:7}]
+  [{goal:130,pace:0.118,storm:9,dusk:0.8},{goal:130,pace:0.1167,jam:15},{goal:125,pace:0.093,gust:13},{goal:130,pace:0.0998,burst:14},{goal:130,pace:0.0924,boulder:7}]
 ];
 if (typeof module === 'object') module.exports = { PLACES, LEVELS, RUNDAMS };

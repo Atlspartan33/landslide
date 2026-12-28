@@ -13,7 +13,7 @@
      crystals n             worth 1 more every 3 seconds until used
      vines n, creep seconds letters that don't work until a word touches them, and that spread
    One for each big dam (every tenth level):
-     storm seconds          lightning strikes a letter: a word with it knocks the mud back everywhere
+     storm seconds          lightning strikes a letter: a word with it knocks the mud back in its column and the ones beside it
      jam seconds            a runaway log: any word in time catches it, or it knocks logs off the dam
      gust seconds           snow freezes a whole row
      flock n, duckice s     more ducklings at once, and each one home freezes the mud
@@ -25,7 +25,7 @@
 (function (root, make) { if (typeof module === 'object') module.exports = make(); else root.Rules = make(); })(this, function () {
   const VALUE = { A: 1, E: 1, I: 1, L: 1, N: 1, O: 1, R: 1, S: 1, T: 1, D: 2, G: 2, U: 2, B: 3, C: 3, H: 3, M: 3, P: 3, F: 4, W: 4, Y: 4, K: 6, V: 6, J: 10, QU: 10, X: 10, Z: 10 };
   const FREQ = { A: 80, B: 20, C: 32, D: 38, E: 112, F: 18, G: 25, H: 28, I: 72, J: 3, K: 13, L: 50, M: 28, N: 58, O: 68, P: 28, QU: 4, R: 64, S: 56, T: 66, U: 34, V: 10, W: 16, X: 4, Y: 20, Z: 4 }, KEYS = Object.keys(FREQ), VOWELS = 'AEIOU';
-  const COLS = 5, PUSH = .34, TOP = -.35, GOLD = 3, COLD = 8, REST = 18, BEAM = 5, DRY = 26, GROW = 3, CATCH = 8, HOLE = 13; // PUSH: rows of mud one log pushes back
+  const COLS = 5, PUSH = .34, TOP = -.35, GOLD = 3, COLD = 8, AGAIN = 4, BEAM = 5, ZAP = 1.5, DRY = 26, GROW = 3, CATCH = 8, HOLE = 13; // PUSH: rows of mud one log pushes back
 
   function bag(R) {
     const recent = [];
@@ -72,7 +72,7 @@
 
     /* ---------- special letters ---------- */
     const pick = list => list[R() * list.length | 0], plain = c => { const t = g.tiles[c]; return t && t.ch && !t.power && !t.gold && !t.ice && !t.vine && !t.charged && t.dry === undefined && t.grow === undefined; }, held = c => (g.held || []).includes(c), count = k => g.tiles.filter(t => t && t[k] !== undefined && t[k] !== false).length;
-    g.bury = () => { if (L.still || L.nofreeze || g.rest > 0 || g.tiles.some(t => t && t.power)) return; const c = pick(all().filter(c => plain(c) && row(c) >= deep[col(c)] - 2)); if (c !== undefined) g.tiles[c].power = 'freeze'; };
+    g.bury = () => { if (L.still || L.nofreeze || g.rest > 0 || g.tiles.some(t => t && t.power)) return; const c = pick(all().filter(c => plain(c) && row(c) >= deep[col(c)] - 2)); if (c !== undefined) g.tiles[c].power = 'freeze'; return c; };
     g.gild = () => { const want = (L.gold || 0) + (has('gold') ? 1 : 0); for (let k = g.tiles.filter(t => t && t.gold).length; k < want; k++) { const c = pick(all().filter(c => plain(c) && g.open(c) && row(c) < 3 && VALUE[g.tiles[c].ch] < 10)) ?? pick(all().filter(c => plain(c) && g.open(c))); if (c === undefined) return; g.tiles[c].gold = true; } };
     const settle = () => { // everything drops into the gaps, and new letters come in on top
       for (let q = 0; q < COLS; q++) { const keep = []; for (let r = deep[q] - 1; r >= 0; r--) { const t = g.tiles[r * COLS + q]; if (t) keep.push(t); } while (keep.length < deep[q]) keep.push(tile()); keep.forEach((t, k) => { g.tiles[(deep[q] - 1 - k) * COLS + q] = t; }); due = []; }
@@ -88,7 +88,7 @@
 
     /* ---------- setting up ---------- */
     if (from) {
-      const was = JSON.parse(from); if (L.acts && was.act) enter(was.act); Object.assign(g, was); g.used = new Set(g.used); g.events = []; ids = Math.max(0, ...g.tiles.filter(Boolean).map(t => t.id));
+      const was = JSON.parse(from); if (L.acts && was.act) enter(was.act); Object.assign(g, was); g.used = new Set(g.used); g.rest = Math.min(AGAIN, Math.ceil(g.rest || 0)); g.events = []; ids = Math.max(0, ...g.tiles.filter(Boolean).map(t => t.id));
     } else {
       g.tiles = []; g.tiles = Array.from({ length: size }, (_, c) => row(c) < deep[col(c)] ? tile() : null); due = [];
       const start = L.still ? TOP : L.start === undefined ? .3 : L.start; g.mud = deep.map((d, q) => L.still ? TOP : start - (L.fast && !L.fast[q] || L.wander && q !== 2 ? .6 : 0) - (6 - d) * .3);
@@ -111,7 +111,6 @@
     const hit = () => { const q = g.mud.findIndex((m, q) => m >= deep[q]); if (q < 0) return; if (has('wind') && !g.saved) { g.saved = true; g.mud = g.mud.map(m => Math.max(TOP, m - 3)); g.events.push({ type: 'saved' }); return; } g.hit = q; end(false, 'buried'); };
     g.tick = dt => {
       if (g.over || L.still || L.turn) return; g.time += dt;
-      if (g.rest > 0 && (g.rest -= dt) <= 0) g.bury();
       if (g.frozen > 0) { g.frozen = Math.max(0, g.frozen - dt); return; }
       for (let q = 0; q < COLS; q++) slide(q, g.speed(q) * dt);
       if (L.surge && (g.surgeIn -= dt) <= 0) { for (let q = 0; q < COLS; q++) slide(q, L.by * (has('slow') ? .8 : 1) * Math.min(1, (deep[q] - g.mud[q]) / 1.6)); g.surgeIn = L.surge; g.events.push({ type: 'surge' }); }
@@ -147,28 +146,28 @@
 
     /* ---------- a word ---------- */
     g.play = p => {
-      const w = g.spell(p), sum = g.tally(p), out = { w, pts: sum.total, on: sum.on, broke: [], thawed: [], cut: [], ducks: [], zap: p.filter(c => g.tiles[c].charged).length, caught: g.loose > 0, plug: g.hole > 0 && w.length >= g.long, hit: 0, smash: false, act: 0, freeze: p.some(c => g.tiles[c].power === 'freeze'), beam: w.length >= g.long, from: g.points };
+      const hot = p.filter(c => g.tiles[c].charged), w = g.spell(p), sum = g.tally(p), out = { w, pts: sum.total, on: sum.on, broke: [], thawed: [], cut: [], ducks: [], zap: hot.length, caught: g.loose > 0, plug: g.hole > 0 && w.length >= g.long, hit: 0, smash: false, act: 0, freeze: p.some(c => g.tiles[c].power === 'freeze'), beam: w.length >= g.long, from: g.points };
       g.used.add(w); g.words.push({ w, pts: sum.total }); if (out.beam) g.beams++;
       if (!L.still) for (const c of p) { const push = g.logs(c) * PUSH * (has('paws') ? 1.4 : 1); g.mud[col(c)] = Math.max(TOP, g.mud[col(c)] - push); if (has('wide')) for (const q of [col(c) - 1, col(c) + 1]) if (q >= 0 && q < COLS) g.mud[q] = Math.max(TOP, g.mud[q] - push * .4); }
-      if (out.zap) back(1.5 * out.zap); if (out.caught) { g.loose = 0; g.jamIn = L.jam; } if (out.plug) { g.hole = 0; g.burstIn = L.burst; }
+      for (const c of hot) for (let q = 0; q < COLS; q++) if (Math.abs(q - col(c)) <= 1) g.mud[q] = Math.max(TOP, g.mud[q] - ZAP); if (out.caught) { g.loose = 0; g.jamIn = L.jam; } if (out.plug) { g.hole = 0; g.burstIn = L.burst; }
       g.points += sum.total + (out.caught ? 6 : 0); if (L.goal && !L.over) g.points = Math.min(L.goal, g.points);
       const old = ids, gone = new Set(p), hop = new Set(); let big = -1; for (const c of p) for (const d of g.near(c)) { const t = g.tiles[d]; if (!t || gone.has(d)) continue; if (t.duck) hop.add(t); else if (t.big) big = d; else if (t.stone) { gone.add(d); out.broke.push(d); } else if (t.ice) { t.ice = false; out.thawed.push(d); } else if (t.vine) { t.vine = false; out.cut.push(d); } }
       if (big >= 0) { out.hit = 3 - --g.tiles[big].hp; if (out.hit > 2) { gone.add(big); out.broke.push(big); out.smash = true; g.rollIn = 6; g.points = Math.min(L.goal || 1e9, g.points + 10); } }
       for (const c of gone) g.tiles[c] = null; settle();
       for (const t of [...hop].sort((a, b) => g.tiles.indexOf(b) - g.tiles.indexOf(a))) { const c = g.tiles.indexOf(t), d = c + COLS; if (g.cell(d) && g.tiles[d] && !g.tiles[d].duck) { g.tiles[c] = g.tiles[d]; g.tiles[d] = t; } } out.hops = hop.size; out.ducks = paddle();
       if (L.ducks > g.hatched && g.hatched - g.ducks < (L.flock || 2)) { const q = pick([0, 1, 2, 3, 4].filter(q => { const t = g.tiles[q + COLS]; return t && t.ch && !t.power; })); if (q !== undefined) { g.tiles[q + COLS] = { id: ++ids, duck: true }; g.hatched++; } }
-      if (out.freeze) { g.frozen = L.turn ? 3 : COLD + (has('deep') ? 5 : 0) + (has('lantern') ? 2 : 0); g.rest = L.turn ? 6 : REST - (has('jars') ? 6 : 0); }
-      else if (has('chill') && sum.total >= 15 && !L.turn && !L.still) { g.frozen = Math.max(g.frozen, 4); out.on.push('chill'); }
+      if (out.freeze) { g.frozen = L.turn ? 3 : COLD + (has('deep') ? 5 : 0) + (has('lantern') ? 2 : 0); g.rest = AGAIN - (has('jars') ? 1 : 0); } else if (g.rest > 0) g.rest--;
+      if (!out.freeze && has('chill') && sum.total >= 15 && !L.turn && !L.still) { g.frozen = Math.max(g.frozen, 4); out.on.push('chill'); }
       if (L.duckice && out.ducks.length) g.frozen = Math.max(g.frozen, L.duckice * out.ducks.length);
       if (L.late && out.from < L.goal * .6 && g.points >= L.goal * .6 && !g.done()) g.events.push({ type: 'late' });
       if (L.acts) { const n = Math.min(L.acts.length - 1, g.points / L.goal * L.acts.length | 0); if (n > g.act && !g.done()) { enter(n); arm(); back(1.2); out.act = n; g.events.push({ type: 'act', n }); } }
       if (g.done()) end(true, 'dam');
       else {
-        if (L.turn) { if (g.frozen > 0) g.frozen--; else { pass(5); for (let q = 0; q < COLS; q++) slide(q, g.step(q)); } if (g.rest > 0) g.rest--; if (L.wander && --g.wanderIn <= 0) wander(); hit(); }
+        if (L.turn) { if (g.frozen > 0) g.frozen--; else { pass(5); for (let q = 0; q < COLS; q++) slide(q, g.step(q)); } if (L.wander && --g.wanderIn <= 0) wander(); hit(); }
         if (!g.over && L.words && g.words.length >= L.words) end(true, 'words');
       }
       if (!g.over) {
-        g.bury(); g.gild(); const fresh = () => pick(all().filter(c => plain(c) && g.tiles[c].id > old)), some = (n, k, put) => { for (let i = 0; i < 2 && n && count(k) < n * (i ? .5 : 1); i++) { const c = fresh(); if (c !== undefined) put(c); } };
+        out.blue = g.bury(); out.soon = g.rest; g.gild(); const fresh = () => pick(all().filter(c => plain(c) && g.tiles[c].id > old)), some = (n, k, put) => { for (let i = 0; i < 2 && n && count(k) < n * (i ? .5 : 1); i++) { const c = fresh(); if (c !== undefined) put(c); } };
         some(L.rocks, 'stone', c => { g.tiles[c] = { id: g.tiles[c].id, stone: true }; }); some(L.ice, 'ice', c => { g.tiles[c].ice = true; }); some(L.vines, 'vine', c => { g.tiles[c].vine = true; }); some(L.baked, 'dry', c => { g.tiles[c].dry = DRY; }); some(L.crystals, 'grow', c => { g.tiles[c].grow = 0; }); out.stuck = !g.helps();
       }
       return out;
@@ -177,5 +176,5 @@
     g.pack = () => JSON.stringify({ tiles: g.tiles.map(plainTile), mud: g.mud, time: g.time, points: g.points, words: g.words, used: [...g.used], over: g.over, frozen: g.frozen, rest: g.rest, beams: g.beams, ducks: g.ducks, hatched: g.hatched, river: g.river, nextRiver: g.nextRiver, wanderIn: g.wanderIn, surgeIn: g.surgeIn, dropIn: g.dropIn, leakIn: g.leakIn, saved: g.saved, hit: g.hit, ...Object.fromEntries(['act', 'creepIn', 'stormIn', 'jamIn', 'loose', 'gustIn', 'gustRow', 'burstIn', 'hole', 'dripIn', 'rollIn', 'tideIn', 'sea', 'tides', 'lamp', 'lampIn', 'swing'].map(k => [k, g[k]])) });
     return g;
   }
-  return { VALUE, GOLD, BEAM, COLD, COLS, DRY, CATCH, Game };
+  return { VALUE, GOLD, BEAM, COLD, AGAIN, COLS, DRY, CATCH, Game };
 });
