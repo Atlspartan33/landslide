@@ -1,4 +1,4 @@
-/* Landslide Plus: one optional purchase (Google Play product "plus"). No ads, four more places, every past daily, scarves for Chip. Nothing in the free game is taken away or slowed down for it.
+/* Landslide Plus: one optional purchase (Google Play product "plus"). Four more places, every past daily, scarves for Chip, and a second chance once a round. Nothing in the free game is taken away or slowed down for it.
    Android remembers the purchase itself (MainActivity.java), so it works offline once bought. On the web nothing is sold: a gift code opens it, for family. The code itself is only in docs/GIFT-CODE.md, never here. */
 window.Plus = function (save, changed) {
   'use strict';

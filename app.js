@@ -28,9 +28,8 @@
   const got = i => starsOf[i] !== undefined && starsOf[i] !== null, upTo = (a, b) => { while (a < b && got(a)) a++; return a; }, plus = window.Plus(save, (what, was) => plusNews(what, was)), places = () => plus.owned ? 10 : 6, outOf = () => (plus.owned ? 300 : 180) + ' stars';
   const nextUp = () => { const a = upTo(0, FREE), b = plus.owned ? upTo(FREE, LEVELS.length) : LEVELS.length, far = save.get('lane', 0); return far && b < LEVELS.length ? b : a < FREE ? a : b < LEVELS.length ? b : -1; }, reached = () => { const n = nextUp(); return n < 0 ? (plus.owned ? LEVELS.length : FREE) - 1 : n; }, isOpen = i => i < FREE ? i <= upTo(0, FREE) : plus.owned && i <= upTo(FREE, LEVELS.length);
   const life = Object.assign({ rounds: 0, words: 0, longest: '', bestWord: '', bestPoints: 0, rare: 0, ducks: 0, rocks: 0, freezes: 0, matches: 0, streak: 0, topStreak: 0, lastDaily: 0, nightDams: 0 }, save.get('life', {}));
-  let still = save.get('still', false), moves = save.get('moves', true), mode = 'level', level = 0, g = null, L = null, where = 0, kit = {}, state = 'card', party = null, trek = null, more = false, fromHome = false, noteT = 0, typed = '', ask = 0, kind = '', used = false;
+  let still = save.get('still', false), moves = save.get('moves', true), mode = 'level', level = 0, g = null, L = null, where = 0, kit = {}, state = 'card', party = null, trek = null, more = false, fromHome = false, noteT = 0, typed = '', kind = '', used = false;
   const sound = window.Sound(save), sfx = sound.sfx, buzz = p => { if (!still && navigator.vibrate) navigator.vibrate(p); };
-  const showAd = async k => { sound.hush(true); try { return await Ads.show(k); } finally { sound.hush(false); } };
   const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
   const DAILY = [
     { name: 'Golden Sunday', gold: 2, marks: [80, 98, 112] }, { name: 'Open creek', marks: [65, 80, 92] }, { name: 'Rocky Tuesday', rocks: 5, marks: [65, 80, 92] }, { name: 'Frozen letters', ice: 6, marks: [65, 78, 92] },
@@ -151,7 +150,7 @@
   function hud() {
     $('title').textContent = mode === 'run' ? 'Dam ' + (trek.round + 1) + ' of 6' : mode === 'party' ? party.players[party.turn].name : L.name; $('goal').textContent = L.goal ? L.turn ? plural(L.goal, 'log') + '. No clock.' : plural(L.goal, 'log') + '. Beat the mud!' : mode === 'night' ? 'Hold back the mud.' : mode === 'quiet' ? 'No mud. No clock.' : 'Add all the logs you can.'; const foe = mode === 'dare' ? dare : rival; if (foe) $('goal').textContent = foe.k === 'l' ? plural(L.goal, 'log') + ' in under ' + target(foe) : 'Beat ' + target(foe) + '!';
     const jobs = g.jobs().filter(j => j.t !== 'logs').map(j => { const li = document.createElement('li'); li.innerHTML = svg(twist(j.t).d); li.append(j.have + ' of ' + j.need + (j.t === 'beams' ? ' beams' : '')); li.setAttribute('aria-label', (j.t === 'ducks' ? 'Ducklings home: ' : 'Beams: ') + j.have + ' of ' + j.need); if (j.have >= j.need) li.className = 'done'; return li; }); if (L.words) { const n = L.words - g.words.length; jobs.push(el('li', plural(n, 'word') + ' left')); } $('jobs').replaceChildren(...jobs);
-    for (const k of ['shuffle', 'hint']) { const b = $(k), n = kit[k], ad = k === 'hint' && !n && !used && (plus.owned || window.Ads && Ads.reward()); b.querySelector('em').textContent = n > 99 ? '' : ad ? '+2' : n; b.setAttribute('aria-disabled', !n && !ad); b.setAttribute('aria-label', (k === 'hint' ? 'Hint' : 'Shuffle') + (n > 99 ? '' : ', ' + n + ' left')); }
+    for (const k of ['shuffle', 'hint']) { const b = $(k), n = kit[k], two = k === 'hint' && !n && !used && plus.owned; b.querySelector('em').textContent = n > 99 ? '' : two ? '+2' : n; b.setAttribute('aria-disabled', !n && !two); b.setAttribute('aria-label', (k === 'hint' ? 'Hint' : 'Shuffle') + (n > 99 ? '' : ', ' + n + ' left')); }
     const s = $('skills'), key = mode === 'run' ? trek.skills.join() : ''; s.hidden = !key; if (s.dataset.k !== key) { s.dataset.k = key; s.replaceChildren(...(key ? trek.skills : []).map(k => { const i = document.createElement('i'); i.dataset.s = k; i.innerHTML = svg(SKILL[k].icon); i.title = SKILL[k].name; return i; })); }
   }
 
@@ -194,12 +193,11 @@
   /* ---------- tools ---------- */
   const deep = c => { const m = g.mud[g.col(c)]; return Math.min(m + 1, g.logs(c) * g.PUSH) * (1 + Math.max(0, m - 2) ** 2); };
   const useful = p => { const full = L.goal && g.points >= L.goal * .85; return (L.still ? g.worth(p) : p.reduce((s, c) => s + deep(c), 0)) + (g.beams < (L.beams || 0) && g.spell(p).length > 4 ? full ? 60 : 4 : 0) + (g.ducks < (L.ducks || 0) && p.some(c => g.near(c).some(d => g.at(d).duck)) ? full ? 60 : 4 : 0) + (p.some(c => g.at(c).power) ? 3 : 0); };
-  $('hint').onclick = async () => {
+  $('hint').onclick = () => {
     sound.wake(); if (state !== 'play' || board.path.length > 1) return; let p = board.outlined;
     if (!p) {
-      if (!kit.hint) { // an ad for two more, once a round, and only after a second tap
-        if (!used && plus.owned) { used = true; kit.hint = 2; hud(); keep(); return say('', 'Here are 2 more hints.', 2000); } if (used || !(window.Ads && Ads.reward())) { sfx.bad(); return say('', 'No hints left this time.', 1800); } if (Date.now() - ask > 4000) { ask = Date.now(); return say('', 'Watch an ad for 2 more hints? Tap Hint again.', 4000); }
-        state = 'ad'; board.clear(); const got = await showAd('reward'); state = 'play'; if (got) { kit.hint = 2; used = true; keep(); } hud(); return say('', got ? 'You have 2 more hints.' : 'The ad closed early, so no hints this time.', 2400);
+      if (!kit.hint) { // with Plus, two more once a round
+        if (!used && plus.owned) { used = true; kit.hint = 2; hud(); keep(); return say('', 'Here are 2 more hints.', 2000); } sfx.bad(); return say('', 'No hints left this time.', 1800);
       }
       p = g.all(6).sort((a, b) => useful(b) - useful(a) || a.length - b.length)[0]; if (!p) return say('', 'No good word in sight. Try Shuffle.', 2400); kit.hint--; board.outline(p); board.think(); hud(); keep();
     } sfx.pick(2); say(g.spell(p), will(p), 6000, 'yes', g.worth(p));
@@ -219,7 +217,7 @@
     const treat = o.treat !== undefined && innerHeight > 600; moment.stop(); $('sheet').classList.toggle('treat', treat); delete $('pic').dataset.art; $('pic').src = 'art/' + (o.pic || 'chip') + '.webp'; if (Paint.scarf !== 'coral') Paint.dressPage([$('pic')]); $('tag').textContent = o.tag || ''; $('head').textContent = o.head; $('body').textContent = o.body || ''; $('rules').replaceChildren(...(o.rules || [])); $('earned').textContent = o.earned || ''; $('ranks').replaceChildren(...(o.ranks || [])); $('pack').replaceChildren(...(o.pack || [])); $('facts').replaceChildren(...(o.facts || []).flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
     const s = $('stars'); s.className = o.climb === undefined ? '' : 'climb'; s.innerHTML = o.climb !== undefined ? Array.from({ length: 6 }, (_, i) => svg('M2 20.500l8-13.500 4 6.500 2-3 6 10z').replace('<svg', '<svg class="star' + (i < o.climb ? ' full' : '') + '"')).join('') : o.stars === undefined ? '' : starRow(o.stars); s.setAttribute('aria-label', o.climb !== undefined ? o.climb + ' of 6 dams' : o.stars + ' of 3 stars');
     for (const b of ['main', 'extra', 'again', 'dare', 'leave']) { $(b).textContent = o[b] || ''; $(b).hidden = !o[b]; delete $(b).dataset.ask; } $('switches').hidden = k !== 'pause'; labels(); $('card').hidden = false; $('card').scrollTop = 0; card.o = o; if (treat) moment.play(o.treat, !lively(), () => !$('card').hidden && card.o === o); if (!treat && lively()) live.play(o.pic || 'chip'); else live.stop();
-    const end = k === 'win' || k === 'lose' || k === 'score'; $('sheet').inert = true; clearTimeout(card.t); card.t = setTimeout(() => { if (!card.busy) { $('sheet').inert = false; $('main').focus({ preventScroll: true }); } }, end ? 500 : 340); if (end) { for (let i = 0; i < (o.stars || 0); i++) setTimeout(() => { if (!$('card').hidden) sfx.star(i); }, 250 + i * 190); }
+    const end = k === 'win' || k === 'lose' || k === 'score'; $('sheet').inert = true; clearTimeout(card.t); card.t = setTimeout(() => { $('sheet').inert = false; $('main').focus({ preventScroll: true }); }, end ? 500 : 340); if (end) { for (let i = 0; i < (o.stars || 0); i++) setTimeout(() => { if (!$('card').hidden) sfx.star(i); }, 250 + i * 190); }
   }
   function pause() {
     if (state !== 'play' || g.over || $('game').hidden) return; sfx.up(); keep(); const list = mode === 'run' && trek.skills.length ? trek.skills.map(k => { const li = document.createElement('li'), t = el('span', SKILL[k].text); t.prepend(el('b', SKILL[k].name)); li.append(icon(k), t); return li; }) : [];
@@ -240,7 +238,7 @@
 
   function done(o) {
     state = 'done'; clearTimeout(noteT); buzz(o.win ? [60, 60, 120] : 200); const now = g, r = settle(o); if (mode !== 'level') $('hint').classList.remove('nudge'); say('', o.win ? o.why === 'dam' ? 'The dam is done!' : "That's all your words." : 'The mud got through!');
-    setTimeout(() => { if (g !== now || $('game').hidden) return; if (r.offer) return drawOffer(); const up = () => { card(r.kind, r); ads(o, r); }; if (r.film) story.play(r.film, up); else up(); }, o.why === 'words' ? 1500 : o.win ? 3000 : 2300);
+    setTimeout(() => { if (g !== now || $('game').hidden) return; if (r.offer) return drawOffer(); const up = () => { card(r.kind, r); second(o); }; if (r.film) story.play(r.film, up); else up(); }, o.why === 'words' ? 1500 : o.win ? 3000 : 2300);
   }
   function settle(o) {
     const best = g.words.slice().sort((a, b) => b.pts - a.pts)[0], left = g.all(7).sort((a, b) => b.length - a.length)[0], facts = [['Words', '' + g.words.length]]; if (best) facts.push(['Best word', best.w + ', ' + plural(best.pts, 'log')]); if (left && left.length > 4 && mode !== 'party') facts.push(['Still on the board', g.spell(left)]);
@@ -267,14 +265,10 @@
     const P = party.players; P[party.turn].score = g.points; r.kind = 'score'; r.pic = 'chip-haul'; r.leave = 'End match'; r.head = plural(g.points, 'log'); r.tag = P[party.turn].name; if (party.turn < P.length - 1) { r.main = 'Next: ' + P[party.turn + 1].name; return; }
     r.pic = 'chip-cup'; life.matches++; const order = P.slice().sort((a, b) => b.score - a.score), tie = order[1].score === order[0].score; r.tag = tie ? 'Same score at the top' : 'The winner is'; r.head = tie ? "It's a tie!" : order[0].name; r.ranks = order.map(p => { const li = el('li', p.name); if (p.score === order[0].score) li.className = 'first'; li.append(el('span', plural(p.score, 'log'))); return li; }); r.facts = []; r.main = 'Rematch'; r.leave = 'Home'; r.last = true;
   }
-  async function ads(o, r) {
-    const can = !o.win && !more && (mode === 'level' || mode === 'run' || mode === 'night'); if (plus.owned) { if (can) { $('extra').textContent = 'Push the mud back'; $('extra').hidden = false; } return; } // with Plus there are no ads at all
-    if (!window.Ads) return; const second = can && Ads.reward(); if (second) { $('extra').textContent = 'Watch an ad and push the mud back'; $('extra').hidden = false; }
-    if (more || party && !r.last || mode === 'daily' || mode === 'dare' || mode === 'past' || mode === 'level' && (level < 10 || r.treat) || !Ads.due(life.rounds)) return; card.busy = true; $('sheet').inert = true; setTimeout(async () => { await showAd('full'); card.busy = false; $('sheet').inert = false; }, 1500);
-  }
+  function second(o) { const can = plus.owned && !o.win && !more && (mode === 'level' || mode === 'run' || mode === 'night'); if (can) { $('extra').textContent = 'Push the mud back'; $('extra').hidden = false; } }
   $('dare').onclick = () => { if (card.o.send) share(card.o.send); };
-  $('extra').onclick = async () => {
-    if (card.o.go) return card.o.go(); $('sheet').inert = true; card.busy = true; const got = plus.owned || await showAd('reward'); card.busy = false; $('sheet').inert = false; if (!got) { $('body').textContent = 'The ad closed early, so the mud stays where it is.'; $('extra').hidden = !Ads.reward(); return; }
+  $('extra').onclick = () => {
+    if (card.o.go) return card.o.go();
     life.rounds--; more = true; if (mode === 'level') { const f = save.get('fails', {}); f[level] = Math.max(0, (f[level] || 1) - 1); save.set('fails', f); } board.revive(); keep(); hud(); play(); say('', 'The mud backed off. Keep going!', 2200);
   };
   $('main').onclick = () => {
@@ -335,8 +329,8 @@
   let plusFrom = 'home';
   function plusPlaces() { const box = el('section', '', 'place more'), list = el('ul', '', 'peek'), b = el('button', 'See Landslide Plus', 'btn'); b.type = 'button'; b.onclick = () => drawPlus('map'); list.append(...PLACES.slice(6).map(p => { const li = el('li', ''); li.style.backgroundImage = 'url(art/creek-' + p.id + '.jpg)'; li.append(el('span', p.name)); return li; })); box.append(el('h3', '4 more places'), list, el('p', '40 more levels, with baked letters, tides, crystals and vines.'), b); return box; }
   function drawPlus(from) {
-    if (from) plusFrom = from; const has = plus.owned; $('plusplaces').replaceChildren(...plusPlaces().querySelector('ul').children); $('plusgets').replaceChildren(...[['40 more levels', 'Four new places, each with something the first 60 levels never do.'], ['No ads, ever', 'And once a round you can push the mud back or get 2 more hints, with nothing to watch.'], ['Every past daily', 'Go back to any Daily Dam since December 1.'], ['5 more scarves', 'New colors for Chip.']].map(([a, b]) => { const li = el('li', ''); li.append(el('b', a), el('small', b)); return li; }));
-    const b = $('buy'); b.hidden = !has && !plus.sells; b.textContent = has ? 'Play the new levels' : 'Get Plus' + (plus.price ? ' for ' + plus.price : ''); $('recheck').hidden = has || !plus.sells; $('gift').hidden = has || !plus.gifts; $('plusfine').textContent = has ? 'You have Landslide Plus. Thank you for playing!' : plus.sells ? 'One payment, and it is yours for good. The first 60 levels, the daily and everything else stay free.' : "Plus is sold in the Android app. Here on the web, the first 60 levels and everything else are free, with no ads."; if (at() !== 'plus') $('plusnote').textContent = ''; show('plus');
+    if (from) plusFrom = from; const has = plus.owned; $('plusplaces').replaceChildren(...plusPlaces().querySelector('ul').children); $('plusgets').replaceChildren(...[['40 more levels', 'Four new places, each with something the first 60 levels never do.'], ['A second chance', 'Once a round, push the mud back after a loss or get 2 more hints.'], ['Every past daily', 'Go back to any Daily Dam since December 1.'], ['5 more scarves', 'New colors for Chip.']].map(([a, b]) => { const li = el('li', ''); li.append(el('b', a), el('small', b)); return li; }));
+    const b = $('buy'); b.hidden = !has && !plus.sells; b.textContent = has ? 'Play the new levels' : 'Get Plus' + (plus.price ? ' for ' + plus.price : ''); $('recheck').hidden = has || !plus.sells; $('gift').hidden = has || !plus.gifts; $('plusfine').textContent = has ? 'You have Landslide Plus. Thank you for playing!' : plus.sells ? 'One payment, and it is yours for good. The first 60 levels, the daily and everything else stay free. No ads, with or without it.' : "Plus is sold in the Android app. Here on the web, the first 60 levels and everything else are free."; if (at() !== 'plus') $('plusnote').textContent = ''; show('plus');
   }
   function plusNews(what, was) {
     $('plusnote').textContent = { bought: 'Landslide Plus is open. Thank you!', gift: 'Your gift code worked. Landslide Plus is open!', pending: 'Google is still processing your payment. Plus opens by itself when it goes through.', none: 'No purchase found on this Google account.', offline: "Google Play didn't answer. Check your internet and try again.", failed: "That didn't go through, and you weren't charged. Try again in a moment." }[what] || '';
@@ -402,14 +396,14 @@
   }
   $('how').onclick = () => show('howto');
   function drawPrefs() { for (const [id, name, on] of [['setsound', 'Sound effects', !sound.muted], ['setmusic', 'Music', sound.tune], ['setbuzz', 'Vibration', !still], ['setmoves', 'Moving letters', moves]]) { $(id).replaceChildren(el('span', name), el('span', on ? 'On' : 'Off')); $(id).setAttribute('aria-checked', on); } }
-  $('adchoices').onclick = () => Ads.privacy(); $('settings').onclick = () => { $('plusline').textContent = plus.owned ? 'You have it. Thank you!' : '40 more levels, no ads'; $('adchoices').hidden = !(window.Ads && Ads.choices); drawPrefs(); show('prefs'); };
+  $('settings').onclick = () => { $('plusline').textContent = plus.owned ? 'You have it. Thank you!' : '40 more levels, past dailies, scarves'; drawPrefs(); show('prefs'); };
   const flip = () => { sound.wake(); sound.mute(!sound.muted); sfx.pick(3); labels(); drawPrefs(); }, flipMusic = () => { sound.wake(); sound.music(!sound.tune); labels(); drawPrefs(); }; $('setsound').onclick = $('sound').onclick = flip; $('setmusic').onclick = $('music').onclick = flipMusic;
   $('setbuzz').onclick = () => { still = !still; save.set('still', still); drawPrefs(); buzz(40); }; $('setmoves').onclick = () => { moves = !moves; save.set('moves', moves); drawPrefs(); }; $('pause').onclick = pause;
   window.goBack = () => {
     if (story.on) { story.skip(); return true; } const now = at(); if (now === 'home') return false; if (now === 'game') { if (state === 'play') pause(); else if (!$('card').hidden && !$('sheet').inert) $(kind === 'pause' ? 'main' : 'leave').click(); return true; } if (now === 'ready') { $('readyback').click(); return true; } if (now === 'pick') { $('later').click(); return true; } if (now === 'plus') { if (plusFrom === 'map') drawMap(); else if (plusFrom === 'past') drawPast(); else if (plusFrom === 'lodge') drawLodge(); else show(plusFrom); return true; } party = null; show(['map', 'case', 'howto', 'setup', 'trek', 'prefs', 'lodge', 'past'].includes(now) ? hub : 'home'); return true;
   };
   for (const b of document.querySelectorAll('.back')) b.onclick = () => window.goBack();
-  document.addEventListener('visibilitychange', () => { const ad = window.Ads && Ads.open; if (document.hidden) { if (!ad) pause(); sound.sleep(); } else if (sound.state.ac) sound.wake(); if (!$('home').hidden) document.hidden ? stage.stop() : stage.start(); }); wide.addEventListener('change', () => { if (!$('home').hidden) demo(stage.place); bar(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.sleep(); } else if (sound.state.ac) sound.wake(); if (!$('home').hidden) document.hidden ? stage.stop() : stage.start(); }); wide.addEventListener('change', () => { if (!$('home').hidden) demo(stage.place); bar(); });
   if (/iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone) $('install').hidden = false;
   $('setbuzz').hidden = !navigator.vibrate; // iPhones can't vibrate from a web page
   document.addEventListener('pointerup', () => { const { ac } = sound.state; if (ac && ac.state !== 'running') sound.wake(); }); // after a call or another app, an iPhone only lets sound back when a finger lifts

@@ -1,7 +1,7 @@
-/* Sound effects and music. Nothing plays before the first tap. Effects and music each have their own switch; a freeze muffles the music, and ads and leaving the app silence it. */
+/* Sound effects and music. Nothing plays before the first tap. Effects and music each have their own switch; a freeze muffles the music, and leaving the app silences it. */
 window.Sound = function (save) {
   'use strict';
-  let ac, mud = null, muted = save.get('muted', false), tune = save.get('music', !muted), quiet = false, mus = null; const VOL = .3;
+  let ac, mud = null, muted = save.get('muted', false), tune = save.get('music', !muted), mus = null; const VOL = .3;
   function wake() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) { ac = new A(); mud = window.Squish(ac); setTimeout(() => mud.ready(), 250); } } if (ac && ac.state !== 'running') ac.resume(); music(); }
   function tone(f, at = 0, dur = .12, type = 'triangle', vol = .16, to) {
     if (muted || !ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -31,7 +31,7 @@ window.Sound = function (save) {
   function music() {
     if (!ac) return; if (!want) track(); if (!bus) { const low = ac.createBiquadFilter(), vol = ac.createGain(); low.frequency.value = 18000; vol.gain.value = 0; low.connect(vol).connect(ac.destination); bus = { low, vol }; }
     if (mus && mus.name === want && !slowly && played() > 230) want = after(want); // a very long round
-    bus.vol.gain.setTargetAtTime(tune && !quiet ? VOL : 0, ac.currentTime, quiet || !tune ? .05 : .5); if (!tune) return drop(.1); if (loading || mus && mus.name === want || performance.now() - failed < 15000) return;
+    bus.vol.gain.setTargetAtTime(tune ? VOL : 0, ac.currentTime, tune ? .5 : .05); if (!tune) return drop(.1); if (loading || mus && mus.name === want || performance.now() - failed < 15000) return;
     const name = loading = want, s = document.createElement('script'), fail = () => { loading = ''; failed = performance.now(); s.remove(); }; s.src = 'music-' + name + '.js'; s.onerror = fail; // no music this time; everything else still works
     s.onload = async () => {
       try {
@@ -44,7 +44,7 @@ window.Sound = function (save) {
   }
   function drop(fade) { if (!mus) return; const old = mus; mus = null; old.vol.gain.cancelScheduledValues(ac.currentTime); old.vol.gain.setTargetAtTime(0, ac.currentTime, fade); old.src.stop(ac.currentTime + fade * 6); }
   return {
-    sfx, wake, hush(v) { quiet = v; music(); }, track, cold(on) { if (bus) bus.low.frequency.setTargetAtTime(on ? 420 : 18000, ac.currentTime, .12); },
+    sfx, wake, track, cold(on) { if (bus) bus.low.frequency.setTargetAtTime(on ? 420 : 18000, ac.currentTime, .12); },
     sleep() { if (ac && ac.state === 'running') ac.suspend(); }, get muted() { return muted; }, get tune() { return tune; }, get state() { return { ac, mus, mud, bus, want, loading }; },
     mute(v) { muted = v; save.set('muted', v); if (v && mud) mud.up(); }, music(v) { tune = v; save.set('music', v); music(); }
   };
