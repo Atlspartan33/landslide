@@ -1,4 +1,4 @@
-/* A small creek scene on top of the score card, after every fifth level (he asked for "subtle animation when you complete certain level", 2026-12-27).
+/* A small creek scene on top of the score card, after every fifth level.
    It plays beside the stars and the buttons, so nobody ever waits for it. Levels 5, 15, 25... each have their own; every tenth level ends a place with lanterns on the water, then the next place comes into view. */
 window.Moments = function (cv, sfx) {
   'use strict';

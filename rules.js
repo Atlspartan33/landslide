@@ -41,6 +41,7 @@
     const rows = L.rows || 6, size = rows * COLS, deep = L.deep || Array(COLS).fill(rows), has = s => g.boons.includes(s), next = bag(R);
     const base = L; if (L.acts) L = { ...L, ...L.acts[0] };
     const g = { L, act: 0, rows, cols: COLS, deep, boons: boons || [], time: 0, points: 0, words: [], used: new Set(), over: null, frozen: 0, rest: 0, beams: 0, ducks: 0, hatched: 0, sea: 0, lamp: 2, events: [], PUSH, TOP };
+    g.long = L.long || BEAM;
     let ids = 0; const col = g.col = c => c % COLS, row = g.row = c => c / COLS | 0, low = q => (deep[q] - 1) * COLS + q; // low: the bottom cell of a column
     g.cell = c => c >= 0 && c < size && row(c) < deep[col(c)];
     g.near = c => { const r = row(c), q = col(c), o = []; for (let y = r - 1; y <= r + 1; y++) for (let z = q - 1; z <= q + 1; z++) if (y >= 0 && z >= 0 && z < COLS && (y !== r || z !== q) && g.cell(y * COLS + z)) o.push(y * COLS + z); return o; };
@@ -67,7 +68,7 @@
     };
 
     g.rescue = () => { if (g.over || g.all(6, 1).length) return ''; if (g.shuffle()) return 'shuffle'; if (L.turn && g.sea) { g.sea = 0; g.tideIn = L.tide[0]; g.events.push({ type: 'tide', up: false, high: 0 }); } return 'wait'; };
-    g.helps = () => { const a = g.all(6, g.points >= L.goal && L.goal ? 1e9 : 3); return a.length && (!L.goal || g.points < L.goal || a.some(p => g.beams < (L.beams || 0) && g.spell(p).length >= BEAM || g.ducks < (L.ducks || 0) && p.some(c => g.near(c).some(d => g.tiles[d].duck)))); };
+    g.helps = () => { const a = g.all(6, g.points >= L.goal && L.goal ? 1e9 : 3); return a.length && (!L.goal || g.points < L.goal || a.some(p => g.beams < (L.beams || 0) && g.spell(p).length >= g.long || g.ducks < (L.ducks || 0) && p.some(c => g.near(c).some(d => g.tiles[d].duck)))); };
 
     /* ---------- special letters ---------- */
     const pick = list => list[R() * list.length | 0], plain = c => { const t = g.tiles[c]; return t && t.ch && !t.power && !t.gold && !t.ice && !t.vine && !t.charged && t.dry === undefined && t.grow === undefined; }, held = c => (g.held || []).includes(c), count = k => g.tiles.filter(t => t && t[k] !== undefined && t[k] !== false).length;
@@ -146,7 +147,7 @@
 
     /* ---------- a word ---------- */
     g.play = p => {
-      const w = g.spell(p), sum = g.tally(p), out = { w, pts: sum.total, on: sum.on, broke: [], thawed: [], cut: [], ducks: [], zap: p.filter(c => g.tiles[c].charged).length, caught: g.loose > 0, plug: g.hole > 0 && w.length >= BEAM, hit: 0, smash: false, act: 0, freeze: p.some(c => g.tiles[c].power === 'freeze'), beam: w.length >= BEAM, from: g.points };
+      const w = g.spell(p), sum = g.tally(p), out = { w, pts: sum.total, on: sum.on, broke: [], thawed: [], cut: [], ducks: [], zap: p.filter(c => g.tiles[c].charged).length, caught: g.loose > 0, plug: g.hole > 0 && w.length >= g.long, hit: 0, smash: false, act: 0, freeze: p.some(c => g.tiles[c].power === 'freeze'), beam: w.length >= g.long, from: g.points };
       g.used.add(w); g.words.push({ w, pts: sum.total }); if (out.beam) g.beams++;
       if (!L.still) for (const c of p) { const push = g.logs(c) * PUSH * (has('paws') ? 1.4 : 1); g.mud[col(c)] = Math.max(TOP, g.mud[col(c)] - push); if (has('wide')) for (const q of [col(c) - 1, col(c) + 1]) if (q >= 0 && q < COLS) g.mud[q] = Math.max(TOP, g.mud[q] - push * .4); }
       if (out.zap) back(1.5 * out.zap); if (out.caught) { g.loose = 0; g.jamIn = L.jam; } if (out.plug) { g.hole = 0; g.burstIn = L.burst; }
