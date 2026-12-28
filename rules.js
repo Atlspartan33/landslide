@@ -28,13 +28,13 @@
   const COLS = 5, PUSH = .34, TOP = -.35, GOLD = 3, COLD = 8, AGAIN = 4, BEAM = 5, ZAP = 1.5, DRY = 26, GROW = 3, CATCH = 8, HOLE = 13; // PUSH: rows of mud one log pushes back
 
   function bag(R) {
-    const recent = [];
-    return ban => {
+    const recent = [], next = ban => {
       const vow = recent.filter(c => VOWELS.includes(c)).length / (recent.length || 1); let sum = 0;
       const w = KEYS.map(k => { let v = FREQ[k]; if (recent.filter(c => c === k).length > 1) v *= .15; if (VOWELS.includes(k)) v *= vow < .34 ? 2 : vow > .46 ? .4 : 1; if (ban && ban(k)) v = 0; sum += v; return v; });
       let x = R() * sum, i = 0; while ((x -= w[i]) >= 0 && i < KEYS.length - 1) i++;
       recent.push(KEYS[i]); if (recent.length > 12) recent.shift(); return KEYS[i];
     };
+    next.recent = recent; return next;
   }
 
   function Game(L, R, dict, boons, from) {
@@ -88,7 +88,7 @@
 
     /* ---------- setting up ---------- */
     if (from) {
-      const was = JSON.parse(from); if (L.acts && was.act) enter(was.act); Object.assign(g, was); g.used = new Set(g.used); g.rest = Math.min(AGAIN, Math.ceil(g.rest || 0)); g.events = []; ids = Math.max(0, ...g.tiles.filter(Boolean).map(t => t.id));
+      const { dice, recent, ...was } = JSON.parse(from); if (dice !== undefined && R.jump) R.jump(dice); if (recent) next.recent.push(...recent); if (L.acts && was.act) enter(was.act); Object.assign(g, was); g.used = new Set(g.used); g.rest = Math.min(AGAIN, Math.ceil(g.rest || 0)); g.events = []; ids = Math.max(0, ...g.tiles.filter(Boolean).map(t => t.id));
     } else {
       g.tiles = []; g.tiles = Array.from({ length: size }, (_, c) => row(c) < deep[col(c)] ? tile() : null); due = [];
       const start = L.still ? TOP : L.start === undefined ? .3 : L.start; g.mud = deep.map((d, q) => L.still ? TOP : start - (L.fast && !L.fast[q] || L.wander && q !== 2 ? .6 : 0) - (6 - d) * .3);
@@ -173,7 +173,7 @@
       return out;
     };
     const plainTile = t => t && Object.fromEntries(['id', 'ch', 'power', 'gold', 'ice', 'stone', 'duck', 'big', 'hp', 'charged', 'dry', 'grow', 'vine'].filter(k => t[k] !== undefined && t[k] !== false).map(k => [k, t[k]]));
-    g.pack = () => JSON.stringify({ tiles: g.tiles.map(plainTile), mud: g.mud, time: g.time, points: g.points, words: g.words, used: [...g.used], over: g.over, frozen: g.frozen, rest: g.rest, beams: g.beams, ducks: g.ducks, hatched: g.hatched, river: g.river, nextRiver: g.nextRiver, wanderIn: g.wanderIn, surgeIn: g.surgeIn, dropIn: g.dropIn, leakIn: g.leakIn, saved: g.saved, hit: g.hit, ...Object.fromEntries(['act', 'creepIn', 'stormIn', 'jamIn', 'loose', 'gustIn', 'gustRow', 'burstIn', 'hole', 'dripIn', 'rollIn', 'tideIn', 'sea', 'tides', 'lamp', 'lampIn', 'swing'].map(k => [k, g[k]])) });
+    g.pack = () => JSON.stringify({ dice: R.state && R.state(), recent: next.recent, tiles: g.tiles.map(plainTile), mud: g.mud, time: g.time, points: g.points, words: g.words, used: [...g.used], over: g.over, frozen: g.frozen, rest: g.rest, beams: g.beams, ducks: g.ducks, hatched: g.hatched, river: g.river, nextRiver: g.nextRiver, wanderIn: g.wanderIn, surgeIn: g.surgeIn, dropIn: g.dropIn, leakIn: g.leakIn, saved: g.saved, hit: g.hit, ...Object.fromEntries(['act', 'creepIn', 'stormIn', 'jamIn', 'loose', 'gustIn', 'gustRow', 'burstIn', 'hole', 'dripIn', 'rollIn', 'tideIn', 'sea', 'tides', 'lamp', 'lampIn', 'swing'].map(k => [k, g[k]])) });
     return g;
   }
   return { VALUE, GOLD, BEAM, COLD, AGAIN, COLS, DRY, CATCH, Game };

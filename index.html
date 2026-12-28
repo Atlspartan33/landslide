@@ -71,10 +71,17 @@ addEventListener('error', function (e) {
   <div class="scroll text">
     <p id="lodgenews" role="status"></p>
     <div id="lodgenext"><b></b><div class="bar" role="progressbar" aria-valuemin="0"><i></i></div><small></small></div>
+    <button id="tocloset" class="btn way"><canvas id="hanger" width="168" height="124" aria-hidden="true"></canvas><span><b>Dress Chip</b><small id="closetline"></small></span><em id="closetnew">New</em></button>
     <div id="lodgepicks"></div>
     <div id="lodgeboosts"><h3>What helps you</h3><ul class="cards"></ul><p>These work in every level and in Long Night.</p></div>
-    <h3>Chip's scarf</h3><div id="scarves" role="radiogroup" aria-label="Chip's scarf"></div>
   </div>
+</main>
+
+<main id="closet" class="screen page scenic" data-p="summer" hidden>
+  <canvas id="mirror" aria-hidden="true"></canvas>
+  <div class="top"><button class="icon back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Dress Chip</h2><strong id="closetcount"></strong></div>
+  <div class="scroll text"><div id="racks"></div></div>
+  <div id="closetsay" role="status"><p id="closetnote" hidden></p><button id="closetplus" class="btn" hidden>See Landslide Plus</button></div>
 </main>
 
 <main id="past" class="screen page scenic" data-p="winter" hidden>
@@ -187,13 +194,14 @@ addEventListener('error', function (e) {
   <div class="top"><button class="icon back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2><img class="by" src="art/chip-gnaw.webp" alt="" width="88" height="82"></div>
   <div class="scroll text">
     <button id="setsound" class="btn toggle" role="switch"></button>
+    <button id="setcreek" class="btn toggle" role="switch"></button>
     <button id="setmusic" class="btn toggle" role="switch"></button>
     <button id="setbuzz" class="btn toggle" role="switch"></button>
     <button id="setmoves" class="btn toggle" role="switch"></button>
     <button id="toplus" class="btn way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 17l-5.500 3 1.200-6.200L3.100 9.500l6.200-.8z"/></svg><span><b>Landslide Plus</b><small id="plusline"></small></span></button>
     <h3>Privacy</h3><p>Landslide has no ads and doesn't track you. Your scores and names stay on this device.</p>
     <details><summary>Privacy policy</summary><iframe title="Privacy policy" src="privacy.html" loading="lazy"></iframe></details>
-    <h3>Credits</h3><p>Made by Evelyn Star Studios. Music and mud sounds made with ElevenLabs. Word list from SCOWL by Kevin Atkinson. Font: National Park by The National Park Project Authors, under the SIL Open Font License.</p>
+    <h3>Credits</h3><p>Made by Evelyn Star Studios. Music and sounds made with ElevenLabs. Word list from SCOWL by Kevin Atkinson. Font: National Park by The National Park Project Authors, under the SIL Open Font License.</p>
     <details><summary>Word list license</summary><iframe title="Word list license" src="WORDS-LICENSE.txt" loading="lazy"></iframe></details>
     <details><summary>Font license</summary><iframe title="Font license" src="fonts/OFL.txt" loading="lazy"></iframe></details>
   </div>
@@ -205,7 +213,7 @@ addEventListener('error', function (e) {
 <script src="engine.js"></script>
 <script src="rules.js"></script>
 <script src="mudsound.js"></script><script src="squish.js"></script><script src="sound.js"></script><script src="plus.js"></script>
-<script src="paint.js"></script><script src="scene.js"></script><script src="moments.js"></script><script src="live.js"></script><script src="story.js"></script><script src="lodge.js"></script><script src="wild.js"></script>
+<script src="atlas.js"></script><script src="looks.js"></script><script src="wardrobe.js"></script><script src="paint.js"></script><script src="guests.js"></script><script src="season.js"></script><script src="scene.js"></script><script src="moments.js"></script><script src="heads.js"></script><script src="live.js"></script><script src="story.js"></script><script src="lodge.js"></script><script src="closet.js"></script><script src="juice.js"></script><script src="wild.js"></script>
 <script src="board.js"></script>
 <script src="app.js"></script>
 </body>
